@@ -1,0 +1,76 @@
+-- [[ 1. โหลด Library และตั้งค่า Window ]] --
+local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+
+local Window = WindUI:CreateWindow({
+    Title = "Build a island",
+    Icon = "rbxassetid://76136547046287",
+    Author = "Rainny Hub (ภูผา ป.2/8)",
+    Folder = "RainnyHub",
+    Size = UDim2.fromOffset(580, 460),
+    Transparent = true,
+    Theme = "Dark",
+    KeySystem = {
+        Key = { "Key!!!", "Key13579" },
+        Note = "Key System with Rainny Hub",
+        SaveKey = true,
+    }
+})
+
+Window:EditOpenButton({
+    Title = "Rainny Hub",
+    Icon = "candy-cane",
+    CornerRadius = UDim.new(0,16),
+    StrokeThickness = 2,
+    Color = ColorSequence.new(
+        Color3.fromHex("0055FF"),
+        Color3.fromHex("C0392B")
+    ),
+    OnlyMobile = false,
+    Enabled = true,
+    Draggable = true,
+})
+
+-- Tab --
+local MainTab = Window:Tab({ Title = "Main", Icon = "house" })
+
+-- Auto Attack Tree --
+local farmThread -- สร้างตัวแปรไว้สำหรับเก็บ Thread ของการฟาร์ม
+
+local Toggle = MainTab:Toggle({
+    Title = "Auto Attack Tree",
+    Desc = "อัตโนมัติเก็บทรัพยากรใน Plot ของคุณ",
+    Icon = "",
+    Type = "Toggle",
+    Value = false, -- ค่าเริ่มต้นเป็นปิด
+    Callback = function(state) 
+        _G.AutoFarmTree = state -- เก็บสถานะ เปิด/ปิด ไว้ในตัวแปร
+        
+        if state then
+            -- ถ้าเปิด Toggle ให้เริ่มทำงานใน Thread ใหม่
+            farmThread = task.spawn(function()
+                while _G.AutoFarmTree do
+                    local player = game.Players.LocalPlayer
+                    -- ตรวจสอบว่ามี Plot และ Resources หรือไม่
+                    local plot = workspace.Plots:FindFirstChild(player.Name)
+                    
+                    if plot and plot:FindFirstChild("Resources") then
+                        for _, v in pairs(plot.Resources:GetChildren()) do
+                            -- ถ้าเราปิด Toggle กลางคันให้หยุด Loop for ทันที
+                            if not _G.AutoFarmTree then break end
+                            
+                            -- ส่ง Remote ไปที่ Server เพื่อขุด/ตี ทรัพยากร
+                            game:GetService("ReplicatedStorage").Communication.HitResource:FireServer(v)
+                        end
+                    end
+                    task.wait(0.1) -- ระยะเวลาพักระหว่างรอบ (ปรับได้ตามความเหมาะสม)
+                end
+            end)
+        else
+            -- ถ้าปิด Toggle ให้หยุด Thread ที่กำลังทำงานอยู่
+            if farmThread then
+                task.cancel(farmThread)
+                farmThread = nil
+            end
+        end
+    end
+})
